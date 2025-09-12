@@ -16,6 +16,7 @@ export interface Complaint {
   createdAt: string;
   updatedAt: string;
   userId?: string;
+  images?: string[]; // Store image names/paths
   userInfo?: {
     fullName: string;
     email: string;
@@ -29,8 +30,11 @@ export interface SignupData {
 }
 
 export interface ComplaintSubmission {
-  title: string;
+  name?: string;
+  email?: string;
+  title?: string;
   description: string;
+  images?: File[];
   userInfo?: {
     fullName: string;
     email: string;
@@ -172,20 +176,44 @@ class AuthStorage {
   }
 
   createComplaint(data: ComplaintSubmission, userId?: string): Complaint {
+    // Process image uploads (simulate storing them)
+    const imageNames = data.images?.map(file => 
+      `${Date.now()}_${Math.random().toString(36).substring(2, 15)}_${file.name}`
+    ) || [];
+
+    // Generate title if not provided
+    const title = data.title || this.generateTitle(data.description);
+    
+    // Handle user info for non-authenticated users
+    const userInfo = userId ? undefined : (data.userInfo || {
+      fullName: data.name || '',
+      email: data.email || ''
+    });
+
     const complaint: Complaint = {
       id: Math.random().toString(36).substring(2, 15),
-      title: data.title,
+      title,
       description: data.description,
       status: 'pending',
       priority: this.determinePriority(data.description),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       userId: userId,
-      userInfo: userId ? undefined : data.userInfo
+      images: imageNames.length > 0 ? imageNames : undefined,
+      userInfo
     };
 
     this.addComplaint(complaint);
     return complaint;
+  }
+
+  private generateTitle(description: string): string {
+    const words = description.split(' ').slice(0, 5);
+    let title = words.join(' ');
+    if (description.split(' ').length > 5) {
+      title += '...';
+    }
+    return title || 'General Complaint';
   }
 
   getUserComplaints(userId: string): Complaint[] {

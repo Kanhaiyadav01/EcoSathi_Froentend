@@ -1,10 +1,22 @@
 import { Button } from '@/components/ui/button';
 import { Play } from 'lucide-react';
+import { useLocation } from 'wouter';
+import { useAuth } from '@/contexts/AuthContext';
 import dashboardImage from '@assets/generated_images/AI_Dashboard_Mockup_96ba70a8.png';
 
 export default function HeroSection() {
+  const [, setLocation] = useLocation();
+  const { isAuthenticated } = useAuth();
+
   const handleSubmitComplaint = () => {
     console.log('Submit a Complaint clicked');
+    // Go to login first if not authenticated, then to complaint page
+    if (!isAuthenticated) {
+      localStorage.setItem('redirectAfterLogin', '/complaint');
+      setLocation('/login');
+    } else {
+      setLocation('/complaint');
+    }
   };
 
   const handleWatchDemo = () => {

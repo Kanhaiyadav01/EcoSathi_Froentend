@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, X, Brain, User, LogOut } from 'lucide-react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
+  const [, setLocation] = useLocation();
 
   const toggleMenu = () => {
     console.log('Menu toggle triggered');
@@ -15,6 +16,62 @@ export default function Header() {
 
   const handleNavClick = (item: string) => {
     console.log(`Navigation clicked: ${item}`);
+    setIsMenuOpen(false); // Close mobile menu when navigating
+    
+    switch (item) {
+      case 'Home':
+        // Refresh landing page
+        if (window.location.pathname === '/') {
+          window.location.reload();
+        } else {
+          setLocation('/');
+        }
+        break;
+      case 'Submit Complaint':
+        // Go to login first if not authenticated, then to complaint page
+        if (!isAuthenticated) {
+          localStorage.setItem('redirectAfterLogin', '/complaint');
+          setLocation('/login');
+        } else {
+          setLocation('/complaint');
+        }
+        break;
+      case 'Track Status':
+        // Go to login first if not authenticated, then to dashboard
+        if (!isAuthenticated) {
+          localStorage.setItem('redirectAfterLogin', '/dashboard');
+          setLocation('/login');
+        } else {
+          setLocation('/dashboard');
+        }
+        break;
+      case 'About':
+        // Scroll to about section on homepage
+        if (window.location.pathname !== '/') {
+          setLocation('/');
+        }
+        setTimeout(() => {
+          const aboutSection = document.getElementById('about');
+          if (aboutSection) {
+            aboutSection.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 100);
+        break;
+      case 'Help':
+        // Scroll to help/contact section on homepage
+        if (window.location.pathname !== '/') {
+          setLocation('/');
+        }
+        setTimeout(() => {
+          const helpSection = document.getElementById('contact');
+          if (helpSection) {
+            helpSection.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 100);
+        break;
+      default:
+        break;
+    }
   };
 
   const handleLogout = () => {

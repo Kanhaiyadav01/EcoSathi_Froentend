@@ -24,7 +24,14 @@ export default function LoginPage() {
     try {
       const success = await login(formData.email, formData.password);
       if (success) {
-        setLocation('/dashboard');
+        // Check if there's a redirect path stored
+        const redirectPath = localStorage.getItem('redirectAfterLogin');
+        if (redirectPath) {
+          localStorage.removeItem('redirectAfterLogin');
+          setLocation(redirectPath);
+        } else {
+          setLocation('/dashboard');
+        }
       } else {
         setError('Invalid email or password');
       }
