@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Menu, X, Brain } from 'lucide-react';
+import { Menu, X, Brain, User, LogOut } from 'lucide-react';
+import { Link } from 'wouter';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
 
   const toggleMenu = () => {
     console.log('Menu toggle triggered');
@@ -14,12 +17,9 @@ export default function Header() {
     console.log(`Navigation clicked: ${item}`);
   };
 
-  const handleLogin = () => {
-    console.log('Login clicked');
-  };
-
-  const handleGetStarted = () => {
-    console.log('Get Started clicked');
+  const handleLogout = () => {
+    logout();
+    console.log('User logged out');
   };
 
   return (
@@ -53,21 +53,56 @@ export default function Header() {
 
           {/* Desktop Buttons */}
           <div className="hidden md:flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={handleLogin}
-              className="text-white border-white/30 hover:bg-white/10"
-              data-testid="button-login"
-            >
-              Login
-            </Button>
-            <Button
-              onClick={handleGetStarted}
-              className="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600"
-              data-testid="button-get-started"
-            >
-              Get Started
-            </Button>
+            {isAuthenticated ? (
+              <>
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-full flex items-center justify-center">
+                    <User className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-white font-medium">{user?.fullName}</div>
+                    <div className="text-cyan-200 text-xs">{user?.email}</div>
+                  </div>
+                </div>
+                <Link href="/dashboard">
+                  <Button
+                    variant="outline"
+                    className="text-white border-white/30 hover:bg-white/10"
+                    data-testid="button-dashboard"
+                  >
+                    Dashboard
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  onClick={handleLogout}
+                  className="text-white border-white/30 hover:bg-white/10"
+                  data-testid="button-logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button
+                    variant="outline"
+                    className="text-white border-white/30 hover:bg-white/10"
+                    data-testid="button-login"
+                  >
+                    Login
+                  </Button>
+                </Link>
+                <Link href="/signup">
+                  <Button
+                    className="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600"
+                    data-testid="button-get-started"
+                  >
+                    Get Started
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile menu button */}
@@ -95,21 +130,52 @@ export default function Header() {
                 </button>
               ))}
               <div className="flex flex-col space-y-3 pt-3 border-t border-white/20">
-                <Button
-                  variant="outline"
-                  onClick={handleLogin}
-                  className="text-white border-white/30 hover:bg-white/10 justify-center"
-                  data-testid="button-mobile-login"
-                >
-                  Login
-                </Button>
-                <Button
-                  onClick={handleGetStarted}
-                  className="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600"
-                  data-testid="button-mobile-get-started"
-                >
-                  Get Started
-                </Button>
+                {isAuthenticated ? (
+                  <>
+                    <div className="text-center py-3">
+                      <div className="text-white font-medium">{user?.fullName}</div>
+                      <div className="text-cyan-200 text-sm">{user?.email}</div>
+                    </div>
+                    <Link href="/dashboard">
+                      <Button
+                        variant="outline"
+                        className="text-white border-white/30 hover:bg-white/10 justify-center w-full"
+                        data-testid="button-mobile-dashboard"
+                      >
+                        Dashboard
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      onClick={handleLogout}
+                      className="text-white border-white/30 hover:bg-white/10 justify-center"
+                      data-testid="button-mobile-logout"
+                    >
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Logout
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/login">
+                      <Button
+                        variant="outline"
+                        className="text-white border-white/30 hover:bg-white/10 justify-center w-full"
+                        data-testid="button-mobile-login"
+                      >
+                        Login
+                      </Button>
+                    </Link>
+                    <Link href="/signup">
+                      <Button
+                        className="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 w-full"
+                        data-testid="button-mobile-get-started"
+                      >
+                        Get Started
+                      </Button>
+                    </Link>
+                  </>
+                )}
               </div>
             </nav>
           </div>
