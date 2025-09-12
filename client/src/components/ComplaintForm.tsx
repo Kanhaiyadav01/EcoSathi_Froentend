@@ -16,6 +16,7 @@ export default function ComplaintForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
   const [complaintId, setComplaintId] = useState<string | null>(null);
 
   // Auto-fill user data if authenticated
@@ -82,7 +83,7 @@ export default function ComplaintForm() {
       console.log('Complaint submitted successfully', submittedComplaint);
     } catch (error) {
       console.error('Error submitting complaint:', error);
-      // Handle error if needed
+      setError('Failed to submit complaint. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -90,9 +91,12 @@ export default function ComplaintForm() {
 
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
+    // Clear errors when user starts typing
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+    if (error) {
+      setError('');
     }
   };
 
@@ -171,6 +175,14 @@ export default function ComplaintForm() {
           <div className="absolute -top-3 -left-3 w-6 h-6 bg-cyan-400 rounded-full animate-pulse"></div>
           <div className="absolute -bottom-3 -right-3 w-4 h-4 bg-blue-400 rounded-full animate-pulse"></div>
           
+          {/* General error message */}
+          {error && (
+            <div className="bg-red-500/20 border border-red-500/30 rounded-lg p-4 mb-6 flex items-center">
+              <AlertTriangle className="w-5 h-5 text-red-400 mr-2 flex-shrink-0" />
+              <span className="text-red-200 text-sm">{error}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Authentication Banner */}
             {isAuthenticated ? (
@@ -269,8 +281,8 @@ export default function ComplaintForm() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white py-4 text-lg font-semibold"
-              data-testid="button-submit-complaint"
+              className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white py-4 text-lg font-semibold"
+              data-testid="button-form-submit-complaint"
             >
               {isSubmitting ? (
                 <div className="flex items-center justify-center">
