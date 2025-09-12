@@ -7,10 +7,34 @@ export interface User {
   createdAt: string;
 }
 
+export interface Complaint {
+  id: string;
+  title: string;
+  description: string;
+  status: 'pending' | 'in_progress' | 'resolved' | 'rejected';
+  priority: 'low' | 'medium' | 'high';
+  createdAt: string;
+  updatedAt: string;
+  userId?: string;
+  userInfo?: {
+    fullName: string;
+    email: string;
+  };
+}
+
 export interface SignupData {
   fullName: string;
   email: string;
   password: string;
+}
+
+export interface ComplaintSubmission {
+  title: string;
+  description: string;
+  userInfo?: {
+    fullName: string;
+    email: string;
+  };
 }
 
 interface AuthContextType {
@@ -20,6 +44,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<boolean>;
   signup: (data: SignupData) => Promise<boolean>;
   logout: () => void;
+  submitComplaint: (data: ComplaintSubmission) => Promise<Complaint>;
+  getUserComplaints: () => Complaint[];
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -36,8 +62,10 @@ interface StoredUser {
 class AuthStorage {
   private users: Map<string, StoredUser> = new Map();
   private sessions: Map<string, string> = new Map(); // sessionId -> userId
+  private complaints: Map<string, Complaint> = new Map(); // complaintId -> complaint
+  private userComplaints: Map<string, string[]> = new Map(); // userId -> complaintIds[]
   
-  // Initialize with some demo users
+  // Initialize with some demo users and complaints
   constructor() {
     this.addUser({
       fullName: 'Demo User',
@@ -45,6 +73,40 @@ class AuthStorage {
       password: 'demo123',
       id: '1',
       createdAt: new Date().toISOString()
+    });
+
+    // Add some demo complaints for the demo user
+    this.addComplaint({
+      id: '1',
+      title: 'Product Quality Issue',
+      description: 'The product I received was damaged and not working properly.',
+      status: 'in_progress',
+      priority: 'high',
+      createdAt: '2024-01-15T10:30:00Z',
+      updatedAt: '2024-01-16T14:20:00Z',
+      userId: '1'
+    });
+
+    this.addComplaint({
+      id: '2', 
+      title: 'Service Delay',
+      description: 'My service request has been pending for over a week without any response.',
+      status: 'resolved',
+      priority: 'medium',
+      createdAt: '2024-01-10T09:15:00Z',
+      updatedAt: '2024-01-17T16:45:00Z',
+      userId: '1'
+    });
+
+    this.addComplaint({
+      id: '3',
+      title: 'Billing Error', 
+      description: 'I was charged twice for the same transaction.',
+      status: 'pending',
+      priority: 'high',
+      createdAt: '2024-01-18T11:20:00Z',
+      updatedAt: '2024-01-18T11:20:00Z',
+      userId: '1'
     });
   }
 
@@ -98,6 +160,51 @@ class AuthStorage {
 
   destroySession(sessionId: string) {
     this.sessions.delete(sessionId);
+  }
+
+  private addComplaint(complaint: Complaint) {
+    this.complaints.set(complaint.id, complaint);
+    if (complaint.userId) {
+      const userComplaints = this.userComplaints.get(complaint.userId) || [];
+      userComplaints.push(complaint.id);
+      this.userComplaints.set(complaint.userId, userComplaints);
+    }
+  }
+
+  createComplaint(data: ComplaintSubmission, userId?: string): Complaint {
+    const complaint: Complaint = {
+      id: Math.random().toString(36).substring(2, 15),
+      title: data.title,
+      description: data.description,
+      status: 'pending',
+      priority: this.determinePriority(data.description),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      userId: userId,
+      userInfo: userId ? undefined : data.userInfo
+    };
+
+    this.addComplaint(complaint);
+    return complaint;
+  }
+
+  getUserComplaints(userId: string): Complaint[] {
+    const complaintIds = this.userComplaints.get(userId) || [];
+    return complaintIds
+      .map(id => this.complaints.get(id))
+      .filter((complaint): complaint is Complaint => complaint !== undefined)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  private determinePriority(description: string): 'low' | 'medium' | 'high' {
+    const lowerDesc = description.toLowerCase();
+    if (lowerDesc.includes('urgent') || lowerDesc.includes('emergency') || lowerDesc.includes('critical')) {
+      return 'high';
+    }
+    if (lowerDesc.includes('important') || lowerDesc.includes('asap') || lowerDesc.includes('soon')) {
+      return 'medium';
+    }
+    return 'low';
   }
 }
 
@@ -186,13 +293,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(null);
   };
 
+  const submitComplaint = async (data: ComplaintSubmission): Promise<Complaint> => {
+    console.log('Submitting complaint:', data);
+    
+    const complaint = authStorage.createComplaint(data, user?.id);
+    console.log('Complaint submitted:', complaint);
+    
+    return complaint;
+  };
+
+  const getUserComplaints = (): Complaint[] => {
+    if (!user) return [];
+    return authStorage.getUserComplaints(user.id);
+  };
+
   const value: AuthContextType = {
     user,
     isAuthenticated: !!user,
     isLoading,
     login,
     signup,
-    logout
+    logout,
+    submitComplaint,
+    getUserComplaints
   };
 
   return (

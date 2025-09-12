@@ -1,55 +1,16 @@
-import { useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth, Complaint } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Brain, FileText, Clock, CheckCircle, AlertTriangle, User, LogOut, Plus } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 
-interface Complaint {
-  id: string;
-  title: string;
-  description: string;
-  status: 'pending' | 'in_progress' | 'resolved' | 'rejected';
-  priority: 'low' | 'medium' | 'high';
-  createdAt: string;
-  updatedAt: string;
-}
-
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, getUserComplaints } = useAuth();
   const [, setLocation] = useLocation();
   
-  // Mock complaints data - in a real app, this would come from API
-  const [complaints] = useState<Complaint[]>([
-    {
-      id: '1',
-      title: 'Product Quality Issue',
-      description: 'The product I received was damaged and not working properly.',
-      status: 'in_progress',
-      priority: 'high',
-      createdAt: '2024-01-15T10:30:00Z',
-      updatedAt: '2024-01-16T14:20:00Z'
-    },
-    {
-      id: '2',
-      title: 'Service Delay',
-      description: 'My service request has been pending for over a week without any response.',
-      status: 'resolved',
-      priority: 'medium',
-      createdAt: '2024-01-10T09:15:00Z',
-      updatedAt: '2024-01-17T16:45:00Z'
-    },
-    {
-      id: '3',
-      title: 'Billing Error',
-      description: 'I was charged twice for the same transaction.',
-      status: 'pending',
-      priority: 'high',
-      createdAt: '2024-01-18T11:20:00Z',
-      updatedAt: '2024-01-18T11:20:00Z'
-    }
-  ]);
+  // Get user's complaints from the auth context
+  const complaints = getUserComplaints();
 
   const handleLogout = () => {
     logout();
